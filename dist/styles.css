@@ -1332,12 +1332,34 @@ body { background: #f3f3f3; }
 .btn-continue { padding: 0.25rem 0.6rem; font-size: 0.9rem; }
 /* Disabled anchor visual (keep pointer events for tooltip) */
 a.disabled, a[aria-disabled="true"] { opacity: 0.65; }
+/* Password toggle button inside input-group: make it subtle */
+.input-group .password-toggle {
+	padding: 0.35rem 0.5rem;
+	border-left: 0;
+	background: transparent;
+}
+.input-group .password-toggle svg { opacity: 0.85; }
 /* Product pages: ensure bottom padding so fixed footer doesn't overlap */
 .product-page { padding-bottom: 5rem; }
 /* Ensure product grid cards put title/price/buttons at the card bottom */
 .card.h-100 { display: flex; flex-direction: column; }
 .card.h-100 .card-body { margin-top: auto; display: flex; flex-direction: column; gap: .5rem; }
 .card.h-100 .card-body .card-actions { margin-top: .5rem; }
+/* Ensure card-actions stays at the bottom of the card body */
+/* Product page: keep right column content stacked and push action buttons to the bottom
+	so title/price/buttons align vertically even when description lengths differ. */
+.product-page .row { align-items: stretch; }
+.product-page .col-md-6:last-child { display: flex; flex-direction: column; }
+.product-page .col-md-6:last-child .d-flex.gap-2.mt-3 { margin-top: auto; }
+.card.h-100 .card-actions { margin-top: auto; display: flex; flex-direction: column; gap: .5rem; }
+/* Minimal/elegant product card tweaks */
+.card.h-100 { border: 1px solid rgba(0,0,0,0.06); border-radius: 10px; box-shadow: 0 6px 18px rgba(13, 38, 59, 0.03); transition: transform 160ms ease, box-shadow 160ms ease; }
+.card.h-100:hover { transform: translateY(-4px); box-shadow: 0 18px 40px rgba(13,38,59,0.06); }
+.card.h-100 .card-img-top { border-top-left-radius: 10px; border-top-right-radius: 10px; height: 200px; -o-object-fit: cover; object-fit: cover; }
+.card .card-title a { color: inherit; font-weight: 600; }
+.card .card-text { font-size: 1.05rem; font-weight: 600; }
+.card .btn { border-radius: 8px; }
+.buy-now { background: linear-gradient(90deg,#28a745,#1f8a3e); border: none; }
 /* Hero / header background (change color here) */
 .site-hero {
 	background-color: #06131a; 

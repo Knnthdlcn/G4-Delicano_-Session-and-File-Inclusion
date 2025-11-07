@@ -143,7 +143,7 @@
       var $modalEl = $('#orderSuccessModal');
       if ($modalEl.length && typeof bootstrap !== 'undefined'){
         var bs = bootstrap.Modal.getOrCreateInstance($modalEl[0]);
-        $('#orderSuccessMessage').text('Order saved locally.');
+        $('#orderSuccessMessage').text('Order saved.');
         bs.show();
         setTimeout(function(){ try{ bs.hide(); }catch(e){}; window.location.href = 'index.php'; }, 1800);
       } else if (window.Toast && window.Toast.show) {
@@ -154,6 +154,31 @@
   }
 
   $(document).ready(function(){
+    // Check if there's a buy_pid parameter (from Buy Now after login)
+    try {
+      var params = new URLSearchParams(window.location.search);
+      var buyPid = params.get('buy_pid');
+      var buyQty = parseInt(params.get('buy_qty')) || 1;
+      if (buyPid) {
+        // Create a temporary cart with just this item for checkout
+        // Note: we need to fetch product details from somewhere, for now use what we have
+        var tempItem = { id: buyPid, title: 'Product ' + buyPid, price: 0, qty: buyQty, image: '', description: '' };
+        // Try to find the product in existing cart or create minimal entry
+        var existingCart = readCart();
+        var found = existingCart.find(function(item){ return item.id == buyPid; });
+        if (found) {
+          // Use existing product data, update quantity
+          found.qty = buyQty;
+          writeCart([found]);
+        } else {
+          // Set as new single item (will show basic info)
+          writeCart([tempItem]);
+        }
+        // Clean up URL
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+    } catch(e) {}
+    
     render();
     $('#placeOrderBtn').off('click').on('click', placeOrder);
   });

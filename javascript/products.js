@@ -13,13 +13,29 @@
     var priceEl = $card.find('.card-text');
     var price = priceEl.length ? parsePrice(priceEl.text()) : 0;
     var img = $card.find('img').attr('src') || '';
-    // short description: try data-desc or alt text
-    var desc = $card.find('p').text().trim() || $card.find('img').attr('alt') || '';
+    // short description: try data-desc, card-body p tag, or alt text
+    var desc = $card.find('.card-body p').text().trim() || $card.find('p').text().trim() || $card.find('img').attr('alt') || title;
     // id: prefer explicit data-product-id on add button, then view link href or title
     var addBtn = $card.find('a.add-to-cart');
     var id = addBtn.length && addBtn.attr('data-product-id') ? addBtn.attr('data-product-id') : null;
     if (!id){ var viewLink = $card.find('a.text-decoration-none, a.btn-outline-secondary'); id = viewLink.length ? (viewLink.attr('href')||title) : title; }
     return { id: id, title: title, price: price, image: img, description: desc, qty: 1 };
+  }
+
+  // Ensure the user is logged in before performing cart/checkout actions.
+  // If the user is not authenticated, prompt and redirect to login page.
+  function ensureLoggedInThen(action){
+    if (window.NETHSHOP && window.NETHSHOP.userId) {
+      try { action(); } catch(e){}
+      return;
+    }
+    // not logged in -> prompt then redirect
+    var ok = confirm('You need to log in to add items to your cart or proceed to checkout.\n\nGo to login page now?');
+    if (!ok) return;
+    var base = (window.NETHSHOP && window.NETHSHOP.basePath) ? window.NETHSHOP.basePath : '';
+    // include a return url to come back after login
+    var returnUrl = encodeURIComponent(window.location.pathname + window.location.search + window.location.hash);
+    window.location.href = base + '/login.php?return=' + returnUrl;
   }
 
   function showProduct(product){
@@ -35,20 +51,19 @@
     // attach add handler
     var $addBtn = $('#pvAddBtn');
     $addBtn.off('click').on('click', function(){
-      if(window.Cart && window.Cart.addToCart){ 
-        window.Cart.addToCart(product); 
-        if (window.Toast && window.Toast.show) window.Toast.show(product.title + ' added to cart'); 
-        else try{ alert(product.title + ' added to cart'); }catch(e){} 
-        bsModal.hide(); 
-      } else { 
-        // fallback
-        var cart = JSON.parse(localStorage.getItem('nethshop_cart_v1')||'[]'); 
-        cart.push(product); 
-        localStorage.setItem('nethshop_cart_v1', JSON.stringify(cart)); 
-        if (window.Toast && window.Toast.show) window.Toast.show(product.title + ' added to cart'); 
-        else try{ alert(product.title + ' added to cart'); }catch(e){} 
-        bsModal.hide(); 
+      // Check if user is logged in before adding to cart
+      if (!window.NETHSHOP || !window.NETHSHOP.userId) {
+        if (confirm('You need to log in to add items to your cart.\n\nGo to login page now?')) {
+          var base = (window.NETHSHOP && window.NETHSHOP.basePath) ? window.NETHSHOP.basePath : '';
+          var returnUrl = encodeURIComponent(window.location.pathname + window.location.search + window.location.hash);
+          window.location.href = base + '/login.php?return=' + returnUrl;
+        }
+        return;
       }
+      try { if(window.Cart && window.Cart.addToCart) window.Cart.addToCart(product); } catch(e){}
+      if (window.Toast && window.Toast.show) window.Toast.show(product.title + ' added to cart'); 
+      else try{ alert(product.title + ' added to cart'); }catch(e){}
+      bsModal.hide();
     });
 
     // create a Buy Now button inside the product view modal to go directly to checkout
@@ -58,18 +73,23 @@
       $addBtn.after($pvBuy);
     }
     $pvBuy.off('click').on('click', function(){
-      // add then navigate to checkout
-      try { 
-        if (window.Cart && window.Cart.addToCart) window.Cart.addToCart(product); 
-        else { 
-          var cart = JSON.parse(localStorage.getItem('nethshop_cart_v1')||'[]'); 
-          cart.push(product); 
-          localStorage.setItem('nethshop_cart_v1', JSON.stringify(cart)); 
-        } 
-      } catch(e){}
-      // determine checkout path relative to current page
+      // Check if user is logged in before Buy Now
+      if (!window.NETHSHOP || !window.NETHSHOP.userId) {
+        if (confirm('You need to log in to purchase items.\n\nGo to login page now?')) {
+          var base = (window.NETHSHOP && window.NETHSHOP.basePath) ? window.NETHSHOP.basePath : '';
+          var checkoutPath = (location.pathname.indexOf('/products/') !== -1) ? '../checkout.php' : 'checkout.php';
+          var returnUrl = encodeURIComponent(checkoutPath + '?buy_pid=' + encodeURIComponent(product.id) + '&buy_qty=' + (product.qty || 1));
+          window.location.href = base + '/login.php?return=' + returnUrl;
+        }
+        return;
+      }
+      // Buy Now should take user straight to checkout with only this item
+      try {
+        var item = { id: product.id, title: product.title, price: product.price, image: product.image, description: product.description, qty: product.qty || 1 };
+        localStorage.setItem('nethshop_cart_v1', JSON.stringify([item]));
+      } catch(e) {}
       var checkoutPath = (location.pathname.indexOf('/products/') !== -1) ? '../checkout.php' : 'checkout.php';
-      window.location.href = checkoutPath;
+      window.location.href = checkoutPath; // checkout.php is protected and will preserve session
     });
   }
 
@@ -93,20 +113,21 @@
         $addBtn.off('click').on('click', function(e){ 
           e.preventDefault(); 
           e.stopPropagation(); 
+          // Check if user is logged in before adding to cart
+          if (!window.NETHSHOP || !window.NETHSHOP.userId) {
+            if (confirm('You need to log in to add items to your cart.\n\nGo to login page now?')) {
+              var base = (window.NETHSHOP && window.NETHSHOP.basePath) ? window.NETHSHOP.basePath : '';
+              var returnUrl = encodeURIComponent(window.location.pathname + window.location.search + window.location.hash);
+              window.location.href = base + '/login.php?return=' + returnUrl;
+            }
+            return;
+          }
           // prefer data-product-id for stable id
           var pid = $addBtn.attr('data-product-id'); 
           if (pid) prod.id = pid;
-          if(window.Cart && window.Cart.addToCart){ 
-            window.Cart.addToCart(prod); 
-            if (window.Toast && window.Toast.show) window.Toast.show(prod.title + ' added to cart'); 
-            else try{ alert(prod.title + ' added to cart'); }catch(e){} 
-          } else { 
-            var cart = JSON.parse(localStorage.getItem('nethshop_cart_v1')||'[]'); 
-            cart.push(prod); 
-            localStorage.setItem('nethshop_cart_v1', JSON.stringify(cart)); 
-            if (window.Toast && window.Toast.show) window.Toast.show(prod.title + ' added to cart'); 
-            else try{ alert(prod.title + ' added to cart'); }catch(e){} 
-          } 
+          try { if(window.Cart && window.Cart.addToCart) window.Cart.addToCart(prod); } catch(e){}
+          if (window.Toast && window.Toast.show) window.Toast.show(prod.title + ' added to cart'); 
+          else try{ alert(prod.title + ' added to cart'); }catch(e){}
         });
       }
       // inject a Buy Now button for quick checkout
@@ -124,16 +145,25 @@
           $buy.off('click').on('click', function(ev){ 
             ev.preventDefault(); 
             ev.stopPropagation(); 
+            // Check if user is logged in before Buy Now
+            if (!window.NETHSHOP || !window.NETHSHOP.userId) {
+              if (confirm('You need to log in to purchase items.\n\nGo to login page now?')) {
+                var base = (window.NETHSHOP && window.NETHSHOP.basePath) ? window.NETHSHOP.basePath : '';
+                var checkoutPath = (location.pathname.indexOf('/products/') !== -1) ? '../checkout.php' : 'checkout.php';
+                var pid = $buy.attr('data-product-id'); 
+                if (pid) prod.id = pid;
+                var returnUrl = encodeURIComponent(checkoutPath + '?buy_pid=' + encodeURIComponent(prod.id) + '&buy_qty=' + (prod.qty || 1));
+                window.location.href = base + '/login.php?return=' + returnUrl;
+              }
+              return;
+            }
             var pid = $buy.attr('data-product-id'); 
             if (pid) prod.id = pid; 
-            try { 
-              if (window.Cart && window.Cart.addToCart) window.Cart.addToCart(prod); 
-              else { 
-                var cart = JSON.parse(localStorage.getItem('nethshop_cart_v1')||'[]'); 
-                cart.push(prod); 
-                localStorage.setItem('nethshop_cart_v1', JSON.stringify(cart)); 
-              } 
-            } catch(e){}
+            // Set cart to a single item, then go to checkout
+            try {
+              var item = { id: prod.id, title: prod.title, price: prod.price, image: prod.image, description: prod.description, qty: prod.qty || 1 };
+              localStorage.setItem('nethshop_cart_v1', JSON.stringify([item]));
+            } catch(e) {}
             var checkoutPath = (location.pathname.indexOf('/products/') !== -1) ? '../checkout.php' : 'checkout.php';
             window.location.href = checkoutPath;
           });
@@ -158,17 +188,18 @@
         if (pid) product.id = pid;
         $addBtn.off('click').on('click', function(e){ 
           e.preventDefault(); 
-          if(window.Cart && window.Cart.addToCart){ 
-            window.Cart.addToCart(product); 
-            if (window.Toast && window.Toast.show) window.Toast.show(product.title + ' added to cart'); 
-            else try{ alert(product.title + ' added to cart'); }catch(e){} 
-          } else { 
-            var cart = JSON.parse(localStorage.getItem('nethshop_cart_v1')||'[]'); 
-            cart.push(product); 
-            localStorage.setItem('nethshop_cart_v1', JSON.stringify(cart)); 
-            if (window.Toast && window.Toast.show) window.Toast.show(product.title + ' added to cart'); 
-            else try{ alert(product.title + ' added to cart'); }catch(e){} 
-          } 
+          // Check if user is logged in before adding to cart
+          if (!window.NETHSHOP || !window.NETHSHOP.userId) {
+            if (confirm('You need to log in to add items to your cart.\n\nGo to login page now?')) {
+              var base = (window.NETHSHOP && window.NETHSHOP.basePath) ? window.NETHSHOP.basePath : '';
+              var returnUrl = encodeURIComponent(window.location.pathname + window.location.search + window.location.hash);
+              window.location.href = base + '/login.php?return=' + returnUrl;
+            }
+            return;
+          }
+          try { if(window.Cart && window.Cart.addToCart) window.Cart.addToCart(product); } catch(e){}
+          if (window.Toast && window.Toast.show) window.Toast.show(product.title + ' added to cart'); 
+          else try{ alert(product.title + ' added to cart'); }catch(e){}
         });
         // create a Buy Now button on product pages to add and go to checkout
         if (!$('.buy-now[data-product-id="'+product.id+'"]').length){
@@ -177,19 +208,43 @@
           $addBtn.after($buyNowBtn);
           $buyNowBtn.off('click').on('click', function(ev){ 
             ev.preventDefault(); 
-            try { 
-              if (window.Cart && window.Cart.addToCart) window.Cart.addToCart(product); 
-              else { 
-                var cart = JSON.parse(localStorage.getItem('nethshop_cart_v1')||'[]'); 
-                cart.push(product); 
-                localStorage.setItem('nethshop_cart_v1', JSON.stringify(cart)); 
-              } 
-            } catch(e){}
+            // Check if user is logged in before Buy Now
+            if (!window.NETHSHOP || !window.NETHSHOP.userId) {
+              if (confirm('You need to log in to purchase items.\n\nGo to login page now?')) {
+                var base = (window.NETHSHOP && window.NETHSHOP.basePath) ? window.NETHSHOP.basePath : '';
+                var checkoutPath = (location.pathname.indexOf('/products/') !== -1) ? '../checkout.php' : 'checkout.php';
+                var returnUrl = encodeURIComponent(checkoutPath + '?buy_pid=' + encodeURIComponent(product.id) + '&buy_qty=' + (product.qty || 1));
+                window.location.href = base + '/login.php?return=' + returnUrl;
+              }
+              return;
+            }
+            // Make cart a single-item list and go straight to checkout
+            try {
+              var item = { id: product.id, title: product.title, price: product.price, image: product.image, description: product.description, qty: product.qty || 1 };
+              localStorage.setItem('nethshop_cart_v1', JSON.stringify([item]));
+            } catch(e) {}
             var checkoutPath = (location.pathname.indexOf('/products/') !== -1) ? '../checkout.php' : 'checkout.php';
             window.location.href = checkoutPath;
           });
         }
       }
+    }
+
+    // helper: post to server-side cart endpoint when authenticated
+    function postAddToCart(productId, qty){
+      if (!productId) return;
+      var base = (window.NETHSHOP && window.NETHSHOP.basePath) ? window.NETHSHOP.basePath : '';
+      var url = base + '/ajax/add_to_cart.php';
+      try {
+        $.post(url, { product_id: productId, qty: qty || 1, csrf: (window.NETHSHOP && window.NETHSHOP.csrf) ? window.NETHSHOP.csrf : '' })
+          .done(function(res){
+            if (res && res.cart_count !== undefined) {
+              if (window.Toast && window.Toast.show) window.Toast.show('Cart updated');
+            }
+          }).fail(function(){
+            // ignore failures - local cart still works
+          });
+      } catch(e){}
     }
   });
 

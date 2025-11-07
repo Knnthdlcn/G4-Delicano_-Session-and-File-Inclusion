@@ -1,9 +1,6 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) { session_start(); }
-if (empty($_SESSION['authenticated']) || empty($_SESSION['user'])) {
-  header('Location: index.php?loginRequired=1');
-  exit;
-}
+// Use centralized includes and session protection
+require_once __DIR__ . '/includes/session_check.php';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -15,7 +12,7 @@ if (empty($_SESSION['authenticated']) || empty($_SESSION['user'])) {
     </head>
     <body>
 
-        <?php include 'header.php'; ?>
+    <?php require 'includes/header.php'; ?>
 
     <main class="container py-5 content-with-footer">
             <h2 class="mb-4">Checkout</h2>
@@ -111,8 +108,10 @@ if (empty($_SESSION['authenticated']) || empty($_SESSION['user'])) {
 
         </main>
 
-        <?php include 'footer.php'; ?>
+    <?php require 'includes/footer.php'; ?>
 
+                <!-- jQuery (required for checkout.js) -->
+                <script src="https://code.jquery.com/jquery-3.7.1.min.js" crossorigin="anonymous"></script>
                 <!-- Bootstrap JS for modal support -->
                 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
 

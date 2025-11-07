@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . '/db.php';
+require_once __DIR__ . '/../includes/Database.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     json_response(['error' => 'Method not allowed'], 405);
@@ -20,29 +21,19 @@ if ($first === '' || $last === '' || $email === '' || $password === '') {
     json_response(['error' => 'Missing required fields'], 422);
 }
 
-$pdo = get_pdo();
+$db = new Database();
 
 // Enforce unique email
-$exists = $pdo->prepare('SELECT 1 FROM users WHERE email = :email LIMIT 1');
-$exists->execute([':email' => $email]);
-if ($exists->fetch()) {
+$exists = $db->fetchOne('SELECT 1 FROM users WHERE email = ? LIMIT 1', [$email]);
+if ($exists) {
     json_response(['error' => 'Email already exists'], 409);
 }
 
-$stmt = $pdo->prepare('INSERT INTO users (email, password_hash, first_name, last_name, contact, address, role)
-VALUES (:e, :p, :f, :l, :c, :a, :r)');
-$stmt->execute([
-    ':e' => $email,
-    ':p' => password_hash($password, PASSWORD_DEFAULT),
-    ':f' => $first,
-    ':l' => $last,
-    ':c' => $contact,
-    ':a' => $address,
-    ':r' => 'customer',
-]);
+$sql = 'INSERT INTO users (email, password_hash, first_name, last_name, contact, address, role) VALUES (?, ?, ?, ?, ?, ?, ?)';
+$db->query($sql, [$email, password_hash($password, PASSWORD_DEFAULT), $first, $last, $contact, $address, 'customer']);
 
-$userId = $pdo->lastInsertId();
+$userId = (int)$db->lastInsertId();
 
-json_response(['id' => (int)$userId, 'email' => $email]);
+json_response(['id' => $userId, 'email' => $email]);
 
 

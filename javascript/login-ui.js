@@ -15,7 +15,15 @@
     successModal.show();
     setTimeout(function(){
       try{ successModal.hide(); } catch(e){}
-      try{ window.location.reload(); } catch(e){}
+      try{
+        var params = new URLSearchParams(window.location.search);
+        var ret = params.get('return');
+        if (ret) {
+          // decode and redirect
+          try { window.location.href = decodeURIComponent(ret); return; } catch(e){}
+        }
+        window.location.reload();
+      } catch(e){}
     }, 1800);
   }
 

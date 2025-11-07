@@ -10,7 +10,7 @@
 </head>
 <body>
 
-  <?php include 'header.php'; ?>
+  <?php require 'includes/header.php'; ?>
 
   <section class="container py-5">
     <h2 class="text-center mb-4">Contact Us</h2>
@@ -23,7 +23,7 @@
           </div>
           <div class="mb-3">
             <label for="email" class="form-label">Email Address</label>
-            <input type="email" id="email" name="email" class="form-control" placeholder="name@example.com" required>
+            <input type="email" id="email" name="email" class="form-control" placeholder="name@gmail.com" required>
           </div>
           <div class="mb-3">
             <label for="message" class="form-label">Message</label>
@@ -34,11 +34,11 @@
       </div>
       <div class="col-md-6">
         <h5>Visit Us</h5>
-        <p>123 Main Street, Manila, Philippines</p>
+        <p>#55 Brgy. United Bayanihan, San Pedro Laguna,Philippines</p>
         <h5>Call Us</h5>
         <p>+63 912 302 4591</p>
         <h5>Email</h5>
-        <p>nethshop@yahoo.com</p>
+        <p>TechSphere@gmail.com</p>
       </div>
     </div>
   </section>
@@ -54,11 +54,8 @@
     </div>
   </div>
 
-  <footer class="bg-dark text-white text-center py-3">
-    <p class="mb-0">&copy; 2024 Daisy Daze. All rights reserved.</p>
-  </footer>
+  <?php require 'includes/footer.php'; ?>
 
-  
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://cdn.jsdelivr.net/jquery.validation/1.16.0/jquery.validate.min.js"></script>

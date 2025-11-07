@@ -11,13 +11,13 @@
 <body>
 
   <!-- NAVBAR -->
-  <?php include 'header.php'; ?>
+  <?php require 'includes/header.php'; ?>
 
 
   <!-- HERO -->
   <header class="site-hero text-center text-white py-5">
     <div class="container">
-      <h1 class="display-4">Welcome to Neth Shop</h1>
+      <h1 class="display-4">Welcome to NETH Shop</h1>
       <p class="lead">Discover premium products for your business and lifestyle</p>
     </div>
   </header>
@@ -101,7 +101,7 @@
   </section>
 
   <!-- FOOTER -->
-  <?php include 'footer.php'; ?>
+  <?php require 'includes/footer.php'; ?>
 
 </body>
 </html>
